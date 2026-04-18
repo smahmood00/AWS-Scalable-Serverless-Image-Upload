@@ -1,0 +1,43 @@
+services:
+
+  localstack:
+    image: localstack/localstack:3
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      - SERVICES=s3
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+    volumes:
+      - ./infrastructure/setup-localstack.sh:/etc/localstack/init/ready.d/setup-localstack.sh
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app-net
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      # metadata.json still lives on disk until Phase 8 (DynamoDB)
+      - ./metadata.json:/app/metadata.json
+    environment:
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AWS_BUCKET_NAME=images-local
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=us-east-1
+    depends_on:
+      localstack:
+        condition: service_healthy
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    driver: bridge
