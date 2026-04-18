@@ -27,7 +27,7 @@ def _upload(user_id="alice", tags=None):
 def test_health():
     r = client.get("/health")
     assert r.status_code == 200
-    assert r.json()["phase"] == 7
+    assert r.json()["phase"] == 9
 
 
 def test_upload_returns_s3_key():

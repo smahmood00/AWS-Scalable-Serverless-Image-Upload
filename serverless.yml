@@ -1,0 +1,116 @@
+service: image-upload-service
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: python3.11
+  region: us-east-1
+  stage: ${opt:stage, 'dev'}
+  timeout: 30
+  memorySize: 512
+
+  # Env vars injected into the Lambda function
+  environment:
+    AWS_BUCKET_NAME: ${self:custom.bucketName}
+    DYNAMODB_TABLE_NAME: ${self:custom.tableName}
+    # AWS_ENDPOINT_URL is intentionally unset — boto3 will hit real AWS endpoints.
+
+  # Permissions the Lambda has at runtime.
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - s3:PutObject
+            - s3:GetObject
+            - s3:DeleteObject
+          Resource:
+            - "arn:aws:s3:::${self:custom.bucketName}/*"
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+            - dynamodb:DeleteItem
+            - dynamodb:Query
+            - dynamodb:Scan
+          Resource:
+            - "arn:aws:dynamodb:${self:provider.region}:*:table/${self:custom.tableName}"
+            - "arn:aws:dynamodb:${self:provider.region}:*:table/${self:custom.tableName}/index/*"
+
+custom:
+  bucketName: sanjana-image-upload-${self:provider.stage}-${aws:accountId}
+  tableName: ImageMetadata-${self:provider.stage}
+  pythonRequirements:
+    dockerizePip: true  # build deps inside Docker → correct Linux binaries for Lambda
+    slim: true          # strip unneeded files to keep zip small
+
+
+functions:
+  api:
+    handler: src.main.handler
+    events:
+      - httpApi:
+          path: /{proxy+}
+          method: ANY
+      - httpApi:
+          path: /
+          method: ANY
+
+resources:
+  Resources:
+
+    ImagesBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: ${self:custom.bucketName}
+        CorsConfiguration:
+          CorsRules:
+            - AllowedHeaders: ["*"]
+              AllowedMethods: [GET, POST, PUT, DELETE]
+              AllowedOrigins: ["*"]
+              ExposedHeaders: [ETag]
+
+    ImageMetadataTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:custom.tableName}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: image_id
+            AttributeType: S
+          - AttributeName: user_id
+            AttributeType: S
+          - AttributeName: created_at
+            AttributeType: S
+        KeySchema:
+          - AttributeName: image_id
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: UserIndex
+            KeySchema:
+              - AttributeName: user_id
+                KeyType: HASH
+              - AttributeName: created_at
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
+
+plugins:
+  - serverless-python-requirements
+
+# Files to exclude from the Lambda zip 
+package:
+  patterns:
+    - '!tests/**'
+    - '!infrastructure/**'
+    - '!docs/**'
+    - '!.pytest_cache/**'
+    - '!.venv/**'
+    - '!node_modules/**'
+    - '!uploads/**'
+    - '!metadata.json'
+    - '!.env'
+    - '!docker-compose.yml'
+    - '!Dockerfile'
+    - '!.dockerignore'
+    - '!*.md'

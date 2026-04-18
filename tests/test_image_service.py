@@ -40,8 +40,6 @@ def test_rejects_bad_mime():
     assert not r["success"]
 
 
-# ── Phase 7 ───────────────────────────────────────────────────────────────────
-
 def test_save_uploads_to_s3():
     svc = ImageService()
     r = _save(svc)

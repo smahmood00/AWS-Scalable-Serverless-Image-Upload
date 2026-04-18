@@ -1,29 +1,26 @@
-# Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
 .pytest_cache/
 
-# Virtual environments
 .venv/
 venv/
 env/
 
-# Environment files (fake LocalStack creds, but still not committed)
 .env
 
-# Runtime data — not source
 uploads/
 metadata.json
 
-# macOS
 .DS_Store
 
-# IDE
 .vscode/
 .idea/
 *.swp
 
-# Docker build artifacts
 *.pid
+
+node_modules/
+.serverless/
+package-lock.json

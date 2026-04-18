@@ -19,8 +19,6 @@ class ImageService:
         self.s3 = S3Client()
         self.metadata = MetadataService()
 
-    # ── Phase 2 ───────────────────────────────────────────────────────────────
-
     def process_upload(self, *, filename: Optional[str], content_type: Optional[str]) -> dict:
         image_id = str(uuid.uuid4())
         return UploadMetadataResponse(
@@ -30,8 +28,6 @@ class ImageService:
             status="received",
             message="Metadata recorded.",
         ).model_dump()
-
-    # ── Phase 3–7 ─────────────────────────────────────────────────────────────
 
     def save_image(
         self,
@@ -53,8 +49,6 @@ class ImageService:
         date_path = datetime.now(timezone.utc).strftime("%Y/%m")
         s3_key = f"images/{date_path}/{image_id}.{ext}"
 
-        # Phase 3 was: open(file_path, "wb").write(...)
-        # Phase 7 is:  s3.upload(...)
         if not self.s3.upload(file_content, s3_key, content_type):
             return {"success": False, "error": "Failed to upload to storage"}
 
@@ -100,8 +94,6 @@ class ImageService:
         if user_id and record.get("user_id") != user_id:
             return {"success": False, "error": "Unauthorized"}
 
-        # Phase 3 was: os.remove(file_path)
-        # Phase 7 is:  s3.delete(...)
         self.s3.delete(record["s3_key"])
         self.metadata.delete(image_id)
         logger.info(f"Deleted {image_id}")

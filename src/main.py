@@ -4,6 +4,7 @@ from typing import Optional
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Path as FPath, Query, UploadFile
 from fastapi.responses import JSONResponse
+from mangum import Mangum
 
 from src.models.image_model import DeleteResponse, ImageListResponse, ImageRecord
 from src.services.image_service import ImageService
@@ -13,7 +14,7 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Image Upload Service", version="7.0.0")
+app = FastAPI(title="Image Upload Service", version="9.0.0")
 image_service = ImageService()
 
 
@@ -30,7 +31,7 @@ async def general_exception_handler(request, exc):
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "phase": 7}
+    return {"status": "ok", "phase": 9}
 
 
 @app.post("/images", response_model=ImageRecord, status_code=201)
@@ -86,3 +87,6 @@ async def delete_image(
         status = 403 if "Unauthorized" in result["error"] else 404
         raise HTTPException(status_code=status, detail=result["error"])
     return DeleteResponse(message=result["message"], image_id=result["image_id"])
+
+
+handler = Mangum(app, lifespan="off")

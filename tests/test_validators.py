@@ -1,6 +1,6 @@
 from src.utils.validators import validate_upload, MIN_FILE_SIZE, MAX_FILE_SIZE
 
-VALID_PNG_BYTES = b"x" * MIN_FILE_SIZE  # correct size, checked by content_type only
+VALID_PNG_BYTES = b"x" * MIN_FILE_SIZE
 
 
 def test_valid_upload():

@@ -1,0 +1,9 @@
+{
+  "name": "image-upload-service",
+  "version": "1.0.0",
+  "description": "Serverless deployment dependencies for Phase 9",
+  "private": true,
+  "devDependencies": {
+    "serverless-python-requirements": "^6.1.1"
+  }
+}

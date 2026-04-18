@@ -18,10 +18,24 @@ class S3Client:
 
     def _ensure_bucket(self):
         try:
-            self.client.create_bucket(Bucket=self.bucket)
-            logger.info(f"Bucket '{self.bucket}' ready")
+            self.client.head_bucket(Bucket=self.bucket)
+            return
         except ClientError as e:
-            if e.response["Error"]["Code"] not in ("BucketAlreadyExists", "BucketAlreadyOwnedByYou"):
+            code = e.response["Error"]["Code"]
+            if code in ("403", "Forbidden"):
+                return
+            if code not in ("404", "NoSuchBucket"):
+                raise
+
+        try:
+            self.client.create_bucket(Bucket=self.bucket)
+            logger.info(f"Bucket '{self.bucket}' created")
+        except ClientError as e:
+            if e.response["Error"]["Code"] not in (
+                "BucketAlreadyExists",
+                "BucketAlreadyOwnedByYou",
+                "AccessDenied",
+            ):
                 raise
 
     def upload(self, file_content: bytes, key: str, content_type: str) -> bool:
